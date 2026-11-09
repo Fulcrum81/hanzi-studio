@@ -87,6 +87,10 @@ const LOCALES = {
     'collection.add':           'Add to Collection',
     'collection.remove':        'Remove from collection?',
     'collection.learned':       'Learned: {n}x',
+    'topics.filter_all':        'All',
+    'topics.add_all':          'Add all',
+    'topics.add_all_done':     'All added',
+    'topics.search_filter':    'Search…',
   },
 
   ru: {
@@ -171,6 +175,10 @@ const LOCALES = {
     'collection.add':           '\u0412 \u043a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u044e',
     'collection.remove':        '\u0423\u0431\u0440\u0430\u0442\u044c \u0438\u0437 \u043a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u0438?',
     'collection.learned':       '\u0418\u0437\u0443\u0447\u0435\u043d\u043e: {n}x',
+    'topics.filter_all':        '\u0412\u0441\u0435',
+    'topics.add_all':          '\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0432\u0441\u0435',
+    'topics.add_all_done':     '\u0412\u0441\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u044b',
+    'topics.search_filter':    '\u041f\u043e\u0438\u0441\u043a\u2026',
   }
 };
 

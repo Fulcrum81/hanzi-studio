@@ -28,6 +28,7 @@
   <script src="dictionary.js"></script>
 
   <script src="i18n.js"></script>
+  <script src="topics.js"></script>
 
   <!-- App styles -->
   <link rel="stylesheet" href="app.css">
@@ -331,6 +332,9 @@
         <h2 class="collection-title" data-i18n="collection.title">My Collection</h2>
         <button id="collectionCloseBtn" class="about-close-btn" aria-label="Close">&times;</button>
       </div>
+      <div class="topic-bar" id="topicBar">
+        <button class="topic-pill active" data-topic="all" data-i18n="topics.filter_all">All</button>
+      </div>
       <div class="collection-empty hidden" id="collectionEmpty" data-i18n="collection.empty">Your collection is empty — tap + to add characters</div>
       <div class="collection-grid" id="collectionGrid"></div>
     </div>
@@ -343,7 +347,7 @@
 
   <script src="app.js"></script>
   <script>
-    const APP_VERSION = '10.1';
+    const APP_VERSION = '11.0';
     // Register service worker for PWA offline support
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {

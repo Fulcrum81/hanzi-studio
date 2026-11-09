@@ -35,6 +35,7 @@
   let practiceStats = {};   // char -> { learnCount, lastPracticedAt }
   let collectionOrder = []; // ordered list of chars in collection (most recent first)
   let collectionEditMode = false; // long-press delete mode
+  let activeTopic = 'all';       // topic filter for collection grid ('all' or topic id)
 
   // Learn mode state (20 repetitions across 4 phases)
   const LEARN_PHASES = [
@@ -116,6 +117,7 @@
   const collectionCloseBtn = $('#collectionCloseBtn');
   const collectionEmpty  = $('#collectionEmpty');
   const collectionGrid   = $('#collectionGrid');
+  const topicBar         = $('#topicBar');
 
   // ---- Init ----
   function init() {
@@ -1038,7 +1040,22 @@
 
     collectionEditMode = false;
 
-    collectionOrder.forEach(function (ch) {
+    // Filter by active topic
+    var charsToShow;
+    if (activeTopic === 'all') {
+      charsToShow = collectionOrder;
+    } else {
+      charsToShow = collectionOrder.filter(function (ch) {
+        return getTopicForChar(ch) === activeTopic;
+      });
+    }
+
+    if (charsToShow.length === 0) {
+      collectionEmpty.classList.remove('hidden');
+      return;
+    }
+
+    charsToShow.forEach(function (ch) {
       const cell = document.createElement('div');
       cell.className = 'collection-cell';
       cell.dataset.char = ch;
@@ -1088,6 +1105,7 @@
   }
 
   function openCollectionOverlay() {
+    buildTopicBar();
     renderCollectionGrid();
     // Apply translations inside the overlay
     applyTranslations();
@@ -1097,6 +1115,87 @@
 
   function closeCollectionOverlay() {
     collectionOverlay.classList.add('hidden');
+  }
+
+  // ---- Topics ----
+  function getTopicForChar(ch) {
+    for (let i = 0; i < TOPICS.length; i++) {
+      if (TOPICS[i].chars.indexOf(ch) !== -1) return TOPICS[i].id;
+    }
+    return null;
+  }
+
+  function getTopicLabel(topicId) {
+    if (topicId === 'all') return t('topics.filter_all');
+    for (let i = 0; i < TOPICS.length; i++) {
+      if (TOPICS[i].id === topicId) return TOPICS[i].label[currentLang] || TOPICS[i].label.en;
+    }
+    return topicId;
+  }
+
+  function buildTopicBar() {
+    topicBar.innerHTML = '';
+    // "All" pill
+    const allPill = document.createElement('button');
+    allPill.className = 'topic-pill' + (activeTopic === 'all' ? ' active' : '');
+    allPill.dataset.topic = 'all';
+    allPill.textContent = t('topics.filter_all');
+    allPill.addEventListener('click', function () {
+      activeTopic = 'all';
+      renderCollectionGrid();
+      buildTopicBar();
+    });
+    topicBar.appendChild(allPill);
+
+    // One pill per topic
+    TOPICS.forEach(function (topic) {
+      const collected = topic.chars.filter(function (ch) { return isInCollection(ch); });
+      const count = collected.length;
+      const pill = document.createElement('button');
+      pill.className = 'topic-pill' + (activeTopic === topic.id ? ' active' : '') + ' add-all-pill';
+      pill.dataset.topic = topic.id;
+
+      // Label
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = topic.label[currentLang] || topic.label.en;
+      pill.appendChild(labelSpan);
+
+      // Count badge
+      const countSpan = document.createElement('span');
+      countSpan.className = 'topic-count';
+      countSpan.textContent = count > 0 ? count.toString() : '0';
+      pill.appendChild(countSpan);
+
+      // Add-all icon (if not all collected)
+      if (count < topic.chars.length) {
+        const addIcon = document.createElement('span');
+        addIcon.className = 'topic-add-icon';
+        addIcon.textContent = ' +';
+        pill.appendChild(addIcon);
+      } else {
+        pill.classList.add('added-all');
+      }
+
+      pill.addEventListener('click', function () {
+        if (activeTopic === topic.id) {
+          // Already on this topic — tap again to add all missing
+          if (count < topic.chars.length) {
+            topic.chars.forEach(function (ch) {
+              addToCollection(ch);
+            });
+            renderCollectionGrid();
+            buildTopicBar();
+            updateCollectBtnState(currentChars.length === 1 ? currentChars[0] : null);
+          }
+        } else {
+          activeTopic = topic.id;
+          renderCollectionGrid();
+          buildTopicBar();
+        }
+      });
+
+      topicBar.appendChild(pill);
+    });
   }
 
   // ---- Practice mode persistence ----

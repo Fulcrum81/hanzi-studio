@@ -1397,6 +1397,77 @@ body {
   position: relative;
 }
 
+/* ---- Topic bar (horizontally scrollable pills) ---- */
+.topic-bar {
+  display: flex;
+  gap: 6px;
+  padding: 0 0 12px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.topic-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.topic-pill {
+  flex-shrink: 0;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.topic-pill:hover {
+  background: var(--primary-light);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.topic-pill.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.topic-pill .topic-count {
+  font-size: 0.7rem;
+  opacity: 0.8;
+}
+
+.topic-pill.active .topic-count {
+  opacity: 1;
+}
+
+.topic-pill.add-all-pill .topic-add-icon {
+  display: inline;
+  margin-left: 2px;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.topic-pill.add-all-pill.added-all {
+  opacity: 0.6;
+  cursor: default;
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  border-color: var(--border);
+}
+
 .collection-header {
   display: flex;
   align-items: center;
@@ -1524,5 +1595,10 @@ body {
   .collection-btn {
     padding: 8px 20px;
     font-size: 0.85rem;
+  }
+  /* Compact topic pills */
+  .topic-pill {
+    font-size: 0.7rem;
+    padding: 4px 10px;
   }
 }
