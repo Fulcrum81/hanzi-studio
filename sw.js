@@ -4,7 +4,7 @@
    ============================================================ */
 
 // Increment this version on every deploy to force a fresh SW install
-const CACHE_NAME = 'practice-hanzi-v10.1';
+const CACHE_NAME = 'practice-hanzi-v11';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const CORE_ASSETS = [
   './app.js',
   './dictionary.js',
   './i18n.js',
+  './topics.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',

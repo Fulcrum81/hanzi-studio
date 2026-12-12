@@ -187,6 +187,7 @@ const windowMock = {
 // ---------- Load files ----------
 const dictSrc = fs.readFileSync(path.join(__dirname, 'dictionary.js'), 'utf8');
 const i18nSrc = fs.readFileSync(path.join(__dirname, 'i18n.js'), 'utf8');
+const topicsSrc = fs.readFileSync(path.join(__dirname, 'topics.js'), 'utf8');
 const appSrc = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
 
 const sandbox = {
@@ -212,6 +213,7 @@ let errors = [];
 try {
   vm.runInContext(dictSrc, sandbox, { filename: 'dictionary.js' });
   vm.runInContext(i18nSrc, sandbox, { filename: 'i18n.js' });
+  vm.runInContext(topicsSrc, sandbox, { filename: 'topics.js' });
   vm.runInContext(appSrc, sandbox, { filename: 'app.js' });
   console.log('✓ app.js loaded without errors');
 } catch (e) {

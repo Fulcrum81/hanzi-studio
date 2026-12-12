@@ -35,6 +35,7 @@
   let practiceStats = {};   // char -> { learnCount, lastPracticedAt }
   let collectionOrder = []; // ordered list of chars in collection (most recent first)
   let collectionEditMode = false; // long-press delete mode
+  let activeTopic = 'all';       // topic filter for collection grid ('all' or topic id)
 
   // Learn mode state (20 repetitions across 4 phases)
   const LEARN_PHASES = [
@@ -61,6 +62,7 @@
   // ---- DOM references ----
   const $ = (sel) => document.querySelector(sel);
   const input          = $('#charInput');
+  const homeBtn        = $('#homeBtn');
   const searchBtn      = $('#searchBtn');
   const randomBtn      = $('#randomBtn');
   const themeToggle    = $('#themeToggle');
@@ -116,6 +118,13 @@
   const collectionCloseBtn = $('#collectionCloseBtn');
   const collectionEmpty  = $('#collectionEmpty');
   const collectionGrid   = $('#collectionGrid');
+  const topicBar         = $('#topicBar');
+  const splashTopicsGrid  = $('#splashTopicsGrid');
+  const topicDetailOverlay= $('#topicDetailOverlay');
+  const topicDetailTitle  = $('#topicDetailTitle');
+  const topicDetailAddAllBtn = $('#topicDetailAddAllBtn');
+  const topicDetailGrid   = $('#topicDetailGrid');
+  const topicDetailCloseBtn = $('#topicDetailCloseBtn');
 
   // ---- Init ----
   function init() {
@@ -125,6 +134,7 @@
     loadOutlinePreference();
     loadCollectionData();
     updateCollectionBar();
+    buildSplashTopics();
     bindEvents();
     if (location.hash && location.hash.length > 1) {
       const q = decodeURIComponent(location.hash.slice(1));
@@ -209,6 +219,10 @@
     updateStrokeCount();
     // Update collection bar translation
     updateCollectionBar();
+    // Update splash topics (language may change)
+    if (!currentChars.length && splash.classList.contains('hidden') === false) {
+      buildSplashTopics();
+    }
     // Refresh autocomplete if visible
     if (!autoList.classList.contains('hidden')) {
       showAutocomplete();
@@ -1038,7 +1052,22 @@
 
     collectionEditMode = false;
 
-    collectionOrder.forEach(function (ch) {
+    // Filter by active topic
+    var charsToShow;
+    if (activeTopic === 'all') {
+      charsToShow = collectionOrder;
+    } else {
+      charsToShow = collectionOrder.filter(function (ch) {
+        return getTopicForChar(ch) === activeTopic;
+      });
+    }
+
+    if (charsToShow.length === 0) {
+      collectionEmpty.classList.remove('hidden');
+      return;
+    }
+
+    charsToShow.forEach(function (ch) {
       const cell = document.createElement('div');
       cell.className = 'collection-cell';
       cell.dataset.char = ch;
@@ -1088,6 +1117,7 @@
   }
 
   function openCollectionOverlay() {
+    buildTopicBar();
     renderCollectionGrid();
     // Apply translations inside the overlay
     applyTranslations();
@@ -1097,6 +1127,272 @@
 
   function closeCollectionOverlay() {
     collectionOverlay.classList.add('hidden');
+  }
+
+  // ---- Topics ----
+  function getTopicForChar(ch) {
+    for (let i = 0; i < TOPICS.length; i++) {
+      if (TOPICS[i].chars.indexOf(ch) !== -1) return TOPICS[i].id;
+    }
+    return null;
+  }
+
+  function getTopicLabel(topicId) {
+    if (topicId === 'all') return t('topics.filter_all');
+    for (let i = 0; i < TOPICS.length; i++) {
+      if (TOPICS[i].id === topicId) return TOPICS[i].label[currentLang] || TOPICS[i].label.en;
+    }
+    return topicId;
+  }
+
+  function buildTopicBar() {
+    topicBar.innerHTML = '';
+    // "All" pill
+    const allPill = document.createElement('button');
+    allPill.className = 'topic-pill' + (activeTopic === 'all' ? ' active' : '');
+    allPill.dataset.topic = 'all';
+    allPill.textContent = t('topics.filter_all');
+    allPill.addEventListener('click', function () {
+      activeTopic = 'all';
+      renderCollectionGrid();
+      buildTopicBar();
+    });
+    topicBar.appendChild(allPill);
+
+    // One pill per topic
+    TOPICS.forEach(function (topic) {
+      const collected = topic.chars.filter(function (ch) { return isInCollection(ch); });
+      const count = collected.length;
+      const pill = document.createElement('button');
+      pill.className = 'topic-pill' + (activeTopic === topic.id ? ' active' : '') + ' add-all-pill';
+      pill.dataset.topic = topic.id;
+
+      // Label
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = topic.label[currentLang] || topic.label.en;
+      pill.appendChild(labelSpan);
+
+      // Count badge
+      const countSpan = document.createElement('span');
+      countSpan.className = 'topic-count';
+      countSpan.textContent = count > 0 ? count.toString() : '0';
+      pill.appendChild(countSpan);
+
+      // Add-all icon (if not all collected)
+      if (count < topic.chars.length) {
+        const addIcon = document.createElement('span');
+        addIcon.className = 'topic-add-icon';
+        addIcon.textContent = ' +';
+        pill.appendChild(addIcon);
+      } else {
+        pill.classList.add('added-all');
+      }
+
+      pill.addEventListener('click', function () {
+        if (activeTopic === topic.id) {
+          // Already on this topic — tap again to add all missing
+          if (count < topic.chars.length) {
+            topic.chars.forEach(function (ch) {
+              addToCollection(ch);
+            });
+            renderCollectionGrid();
+            buildTopicBar();
+            updateCollectBtnState(currentChars.length === 1 ? currentChars[0] : null);
+          }
+        } else {
+          activeTopic = topic.id;
+          renderCollectionGrid();
+          buildTopicBar();
+        }
+      });
+
+      topicBar.appendChild(pill);
+    });
+  }
+
+  // ---- Splash topics grid ----
+  function buildSplashTopics() {
+    splashTopicsGrid.innerHTML = '';
+    TOPICS.forEach(function (topic) {
+      var card = document.createElement('div');
+      card.className = 'splash-topic-card';
+      card.dataset.topic = topic.id;
+
+      var nameEl = document.createElement('div');
+      nameEl.className = 'splash-topic-card-name';
+      nameEl.textContent = topic.label[currentLang] || topic.label.en;
+      card.appendChild(nameEl);
+
+      var infoEl = document.createElement('div');
+      infoEl.className = 'splash-topic-card-info';
+      var collectedCount = topic.chars.filter(function (ch) { return isInCollection(ch); }).length;
+      infoEl.textContent = collectedCount + '/' + topic.chars.length + ' ' + t('collection.learned', { n: '' }).replace(/:\s*\{n\}x/g, '').trim();
+      card.appendChild(infoEl);
+
+      // Button row
+      var btnRow = document.createElement('div');
+      btnRow.style.cssText = 'display:flex;gap:6px;margin-top:2px;flex-wrap:wrap;';
+
+      // Add all / done button
+      var addBtn = document.createElement('button');
+      addBtn.className = 'splash-topic-card-btn';
+      if (collectedCount >= topic.chars.length) {
+        addBtn.textContent = t('topics.add_all_done');
+        addBtn.disabled = true;
+        addBtn.style.opacity = '0.5';
+      } else {
+        addBtn.textContent = t('topics.add_all') + ' (' + (topic.chars.length - collectedCount) + ')';
+        addBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          topic.chars.forEach(function (ch) { addToCollection(ch); });
+          buildSplashTopics();
+          updateCollectBtnState(currentChars.length === 1 ? currentChars[0] : null);
+        });
+      }
+      btnRow.appendChild(addBtn);
+
+      // View detail button
+      var viewBtn = document.createElement('button');
+      viewBtn.className = 'splash-topic-card-btn';
+      viewBtn.textContent = t('topics.view_detail');
+      viewBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        openTopicDetail(topic);
+      });
+      btnRow.appendChild(viewBtn);
+
+      card.appendChild(btnRow);
+
+      // Character preview row
+      var previewRow = document.createElement('div');
+      previewRow.style.cssText = 'display:flex;gap:2px;flex-wrap:wrap;margin-top:4px;';
+      var previewChars = topic.chars.slice(0, 6).join(' ');
+      var previewEl = document.createElement('span');
+      previewEl.style.cssText = 'font-size:0.85rem;font-family:var(--font-cjk);color:var(--text-muted);';
+      previewEl.textContent = previewChars;
+      previewRow.appendChild(previewEl);
+      if (topic.chars.length > 6) {
+        var moreEl = document.createElement('span');
+        moreEl.style.cssText = 'font-size:0.7rem;color:var(--text-muted);margin-left:3px;';
+        moreEl.textContent = '+' + (topic.chars.length - 6);
+        previewRow.appendChild(moreEl);
+      }
+      card.appendChild(previewRow);
+
+      // Tap card to see all
+      card.addEventListener('click', function () {
+        openTopicDetail(topic);
+      });
+
+      splashTopicsGrid.appendChild(card);
+    });
+  }
+
+  // ---- Topic detail overlay ----
+  function openTopicDetail(topic) {
+    topicDetailTitle.textContent = topic.label[currentLang] || topic.label.en;
+    topicDetailGrid.innerHTML = '';
+
+    var allCollected = topic.chars.every(function (ch) { return isInCollection(ch); });
+    if (allCollected) {
+      topicDetailAddAllBtn.textContent = t('topics.add_all_done');
+      topicDetailAddAllBtn.disabled = true;
+      topicDetailAddAllBtn.style.opacity = '0.5';
+      topicDetailAddAllBtn.style.cursor = 'default';
+    } else {
+      topicDetailAddAllBtn.textContent = t('topics.add_all') + ' (' + (topic.chars.length - topic.chars.filter(function (ch) { return isInCollection(ch); }).length) + ')';
+      topicDetailAddAllBtn.disabled = false;
+      topicDetailAddAllBtn.style.opacity = '';
+      topicDetailAddAllBtn.style.cursor = '';
+    }
+
+    topic.chars.forEach(function (ch) {
+      var cell = document.createElement('div');
+      cell.className = 'collection-cell';
+      cell.dataset.char = ch;
+
+      var charEl = document.createElement('span');
+      charEl.className = 'collection-cell-char';
+      charEl.textContent = ch;
+      cell.appendChild(charEl);
+
+      var indicator = document.createElement('div');
+      indicator.className = 'collection-cell-indicator';
+      var lc = getLearnCount(ch);
+      indicator.style.background = getCollectionColor(lc);
+      cell.appendChild(indicator);
+
+      // Toggle add/remove button
+      var toggleBtn = document.createElement('button');
+      toggleBtn.style.cssText = 'position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:2px solid var(--surface);font-size:1.1rem;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;-webkit-tap-highlight-color:transparent;touch-action:manipulation;';
+      if (isInCollection(ch)) {
+        toggleBtn.style.background = 'var(--success)';
+        toggleBtn.style.color = '#fff';
+        toggleBtn.textContent = '\u2713';
+      } else {
+        toggleBtn.style.background = 'var(--accent)';
+        toggleBtn.style.color = '#fff';
+        toggleBtn.textContent = '+';
+      }
+      toggleBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (isInCollection(ch)) {
+          removeFromCollection(ch);
+        } else {
+          addToCollection(ch);
+        }
+        openTopicDetail(topic);
+      });
+      cell.appendChild(toggleBtn);
+
+      cell.addEventListener('click', function () {
+        closeTopicDetail();
+        searchCharacter(ch);
+      });
+
+      topicDetailGrid.appendChild(cell);
+    });
+
+    applyTranslations();
+    topicDetailOverlay.classList.remove('hidden');
+    track('topic_detail_open', { topic: topic.id, count: topic.chars.length });
+  }
+
+  function closeTopicDetail() {
+    topicDetailOverlay.classList.add('hidden');
+    buildSplashTopics();
+    updateCollectBtnState(currentChars.length === 1 ? currentChars[0] : null);
+  }
+
+  // ---- Go home (return to splash) ----
+  function goHome() {
+    // Close any open overlays
+    collectionOverlay.classList.add('hidden');
+    topicDetailOverlay.classList.add('hidden');
+    aboutOverlay.classList.add('hidden');
+    easterOverlay.classList.add('hidden');
+    learnOverlay.classList.add('hidden');
+    // Hide result panel, show splash
+    resultPanel.classList.add('hidden');
+    splash.classList.remove('hidden');
+    location.hash = '';
+    currentChars = [];
+    currentQuery = '';
+    input.value = '';
+    // Clear animation / practice canvases
+    animTarget.innerHTML = '<div class="canvas-placeholder" data-i18n="splash.text"></div>';
+    practiceTarget.innerHTML = '';
+    quizActive = false;
+    animWriters.forEach(function (w) { try { w && w.removeQuiz && w.removeQuiz(); } catch (e) {} });
+    animWriters = [];
+    quizWriters = {};
+    // Reset practice state
+    practicePos = 0;
+    resetQuizState();
+    // Refresh splash topics
+    buildSplashTopics();
+    applyTranslations();
+    track('go_home');
   }
 
   // ---- Practice mode persistence ----
@@ -1535,10 +1831,34 @@
       updateCollectBtnState(ch);
     });
 
+    // Home button (logo area)
+    homeBtn.addEventListener('click', goHome);
+
     collectionBtn.addEventListener('click', openCollectionOverlay);
     collectionCloseBtn.addEventListener('click', closeCollectionOverlay);
     collectionOverlay.addEventListener('click', function (e) {
       if (e.target === collectionOverlay) closeCollectionOverlay();
+    });
+
+    // Topic detail events
+    topicDetailCloseBtn.addEventListener('click', closeTopicDetail);
+    topicDetailOverlay.addEventListener('click', function (e) {
+      if (e.target === topicDetailOverlay) closeTopicDetail();
+    });
+    topicDetailAddAllBtn.addEventListener('click', function () {
+      // Find which topic is open by reading the title
+      if (!topicDetailTitle.textContent) return;
+      // Find the topic by matching the title
+      var title = topicDetailTitle.textContent;
+      for (var i = 0; i < TOPICS.length; i++) {
+        var label = TOPICS[i].label[currentLang] || TOPICS[i].label.en;
+        if (label === title) {
+          TOPICS[i].chars.forEach(function (ch) { addToCollection(ch); });
+          openTopicDetail(TOPICS[i]);
+          updateCollectBtnState(currentChars.length === 1 ? currentChars[0] : null);
+          break;
+        }
+      }
     });
 
     window.addEventListener('resize', () => {

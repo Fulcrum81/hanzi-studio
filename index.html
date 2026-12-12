@@ -28,6 +28,7 @@
   <script src="dictionary.js"></script>
 
   <script src="i18n.js"></script>
+  <script src="topics.js"></script>
 
   <!-- App styles -->
   <link rel="stylesheet" href="app.css">
@@ -36,7 +37,7 @@
 
   <!-- ===== Top Bar ===== -->
   <header class="top-bar">
-    <div class="app-title">
+    <div class="app-title" id="homeBtn">
       <span class="logo-char">字</span>
       <span class="logo-text">Practice Hanzi</span>
       <button id="helpBtn" class="help-btn" title="About / Help">
@@ -94,6 +95,10 @@
     <div class="splash" id="splash">
       <div class="splash-char">字</div>
       <p class="splash-sub" data-i18n="splash.text">Search any Chinese character to see its stroke order, pinyin, and meaning.<br>Then practice writing it yourself!</p>
+      <div class="splash-topics" id="splashTopics">
+        <h3 class="splash-topics-label" data-i18n="topics.splash_label">Browse Topics</h3>
+        <div class="splash-topics-grid" id="splashTopicsGrid"></div>
+      </div>
     </div>
 
     <!-- Character result panel -->
@@ -331,8 +336,25 @@
         <h2 class="collection-title" data-i18n="collection.title">My Collection</h2>
         <button id="collectionCloseBtn" class="about-close-btn" aria-label="Close">&times;</button>
       </div>
+      <div class="topic-bar" id="topicBar">
+        <button class="topic-pill active" data-topic="all" data-i18n="topics.filter_all">All</button>
+      </div>
       <div class="collection-empty hidden" id="collectionEmpty" data-i18n="collection.empty">Your collection is empty — tap + to add characters</div>
       <div class="collection-grid" id="collectionGrid"></div>
+    </div>
+  </div>
+
+  <!-- Topic detail overlay -->
+  <div class="easter-overlay hidden" id="topicDetailOverlay">
+    <div class="collection-box" id="topicDetailBox">
+      <div class="collection-header">
+        <h2 class="collection-title" id="topicDetailTitle"></h2>
+        <button id="topicDetailCloseBtn" class="about-close-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="topic-detail-actions">
+        <button id="topicDetailAddAllBtn" class="primary-btn" data-i18n="topics.add_all">Add all</button>
+      </div>
+      <div class="collection-grid" id="topicDetailGrid"></div>
     </div>
   </div>
 
@@ -343,7 +365,7 @@
 
   <script src="app.js"></script>
   <script>
-    const APP_VERSION = '10.1';
+    const APP_VERSION = '11.0';
     // Register service worker for PWA offline support
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
